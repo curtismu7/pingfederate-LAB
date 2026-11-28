@@ -34,11 +34,10 @@ export function parseRoute(hash) {
 }
 
 // Rule 2 (amended 2026-11-28): the Real-or-mock modal says whether the lab is on the mock or on a real PingFederate (it replaced the banner).
-// Until /api/config has answered it says MOCK with the "unknown" line; Live is this lab's word for REAL, and Live with no PingFederate set is "off".
+// Until /api/config has answered (or when it failed) the modal shows nothing (mode={null}); Live is this lab's word for REAL, and Live with no PingFederate set is "off".
 export const MODE_LINES = {
-  unknown: 'The lab server has not said which mode this is yet, so treat everything as simulated until it does.',
   mock: 'A simulated PingFederate inside this lab. Nothing leaves this machine.',
-  live: (issuer) => `Every call goes to your PingFederate at ${issuer}. Nothing here is simulated.`,
+  live: (issuer) => `Every call goes to your PingFederate at ${issuer} and its answers are real. The diagrams and their Simulate walkthrough are illustrations, and a CIBA approval, if set up, is given on the lab's own card.`,
   off: 'Not connected: set your PingFederate in Settings.',
 };
 
@@ -202,7 +201,7 @@ export default function App() {
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talkSteps} />
 
       </footer>
-      <ModeModal mode={config && mode !== 'mock' ? 'real' : 'mock'} lines={{ mock: config ? MODE_LINES.mock : MODE_LINES.unknown, real: config?.issuer ? MODE_LINES.live(config.issuer) : MODE_LINES.off }} storageKey="pfl-mode" />
+      <ModeModal mode={config ? (mode !== 'mock' ? 'real' : 'mock') : null} lines={{ mock: MODE_LINES.mock, real: config?.issuer ? MODE_LINES.live(config.issuer) : MODE_LINES.off }} storageKey="pfl-mode" />
     </div>
   );
 }

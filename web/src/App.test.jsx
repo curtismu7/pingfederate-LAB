@@ -15,7 +15,7 @@ const primaries = () => [...document.querySelectorAll('main .primary')].map((b) 
 beforeEach(() => { go('#/'); setJsonView('form'); }); // the Form | JSON choice is shared module state
 afterEach(() => { vi.unstubAllGlobals(); });
 
-// Hold GET /api/config on a promise (the page shows MOCK until it answers); call after mockServer, which installs the fetch it wraps.
+// Hold GET /api/config on a promise (the page shows no modal until it answers); call after mockServer, which installs the fetch it wraps.
 function holdConfig() {
   let release; const held = new Promise((r) => { release = r; });
   const inner = globalThis.fetch;
@@ -24,21 +24,18 @@ function holdConfig() {
 }
 
 describe('Real-or-mock modal (rule 2)', () => {
-  it('has a line for live with the issuer, not connected, mock, and not known yet', () => {
-    expect(MODE_LINES.live('https://pf.example')).toBe('Every call goes to your PingFederate at https://pf.example. Nothing here is simulated.');
+  it('has a line for live with the issuer, not connected, and mock', () => {
+    expect(MODE_LINES.live('https://pf.example')).toBe("Every call goes to your PingFederate at https://pf.example and its answers are real. The diagrams and their Simulate walkthrough are illustrations, and a CIBA approval, if set up, is given on the lab's own card.");
     expect(MODE_LINES.off).toBe('Not connected: set your PingFederate in Settings.');
     expect(MODE_LINES.mock).toBe('A simulated PingFederate inside this lab. Nothing leaves this machine.');
-    expect(MODE_LINES.unknown).toMatch(/has not said which mode/);
   });
-  it('opens on MOCK with the lab line, says MOCK (unknown line) before /api/config answers, and Got it closes it for the session', async () => {
+  it('shows no modal before /api/config answers, then MOCK with the lab line, and Got it closes it for the session', async () => {
     const routes = BASE_ROUTES('https://pingfederate.mock.invalid');
     const config = { mode: 'mock', ...routes['GET /api/config'] };
     mockServer({ ...routes, 'GET /api/config': config });
     const { release } = holdConfig();
     const { unmount } = render(<App />);
-    const early = screen.getByTestId('mode-modal');
-    expect(early).toHaveAttribute('data-mode', 'mock');
-    expect(early).toHaveTextContent(MODE_LINES.unknown);
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
     release();
     await waitFor(() => expect(screen.getByTestId('mode-modal')).toHaveTextContent(MODE_LINES.mock));
     expect(screen.getByTestId('mode-modal')).toHaveTextContent('MOCK');
@@ -76,7 +73,7 @@ describe('Real-or-mock modal (rule 2)', () => {
     await userEvent.selectOptions(toggle, 'real');
     await waitFor(() => expect(screen.getByTestId('mode-modal')).toHaveAttribute('data-mode', 'real'));
     expect(screen.getByTestId('mode-modal')).toHaveTextContent('REAL');
-    expect(screen.getByTestId('mode-modal')).toHaveTextContent('Every call goes to your PingFederate at https://pf.example. Nothing here is simulated.');
+    expect(screen.getByTestId('mode-modal')).toHaveTextContent(MODE_LINES.live('https://pf.example'));
     expect(server.calls.find((c) => c.method === 'PUT' && c.path === '/api/mode').body).toEqual({ mode: 'real' });
     expect(toggle).toHaveValue('real');
     await act(async () => { go('#/settings'); window.dispatchEvent(new HashChangeEvent('hashchange')); });
@@ -88,14 +85,20 @@ describe('Real-or-mock modal (rule 2)', () => {
     await waitFor(() => expect(screen.getByTestId('mode-modal')).toHaveAttribute('data-mode', 'real'));
     expect(screen.getByTestId('mode-modal')).toHaveTextContent('Not connected: set your PingFederate in Settings.');
   });
-  it('a lab that is already Live shows MOCK until /api/config answers, then REAL', async () => {
+  it('a lab that is already Live shows nothing until /api/config answers, then REAL', async () => {
     const routes = BASE_ROUTES('https://pf.example');
     mockServer({ ...routes, 'GET /api/config': { mode: 'live', ...routes['GET /api/config'] } });
     const { release } = holdConfig();
     render(<App />);
-    expect(screen.getByTestId('mode-modal')).toHaveAttribute('data-mode', 'mock');
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
     release();
     await waitFor(() => expect(screen.getByTestId('mode-modal')).toHaveAttribute('data-mode', 'real'));
+  });
+  it('shows no modal at all when /api/config fails (the mode is not known)', async () => {
+    mockServer({ ...BASE_ROUTES('https://pf.example'), 'GET /api/config': () => ({ status: 500, body: { error: 'down' } }) });
+    render(<App />);
+    await screen.findByRole('alert');
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
   });
   it('there is no simulation banner on any view; the mode badge and toggle stay in presenter mode', async () => {
     mockServer({ ...BASE_ROUTES('https://pingfederate.mock.invalid'), 'GET /api/config': { mode: 'mock', ...BASE_ROUTES()['GET /api/config'], issuer: 'https://pingfederate.mock.invalid' } });
