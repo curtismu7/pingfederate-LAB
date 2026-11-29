@@ -1,4 +1,4 @@
-// Opened from Customer Agent LAB: the strip sits right below the simulation banner, a compact Back button sits in the header, and
+// Opened from Customer Agent LAB: the strip sits at the top of the page, a compact Back button sits in the header, and
 // the mapped card and vertical are preselected (handoffMap.js).
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
