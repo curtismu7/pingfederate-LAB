@@ -42,6 +42,10 @@ The Playground opens each of its 11 flows with a short explainer (the specificat
 
 For live mode, open Settings and fill in your PingFederate (below), then switch the header toggle to Live.
 
+## Stories
+
+Each card has a one-line story, told in a vertical's words (`stories/<vertical>.json`; the shelf's "Tell the stories as" picker switches between them). The default is **airlines**: AirGuard Airlines, a fictional airline whose passenger agent (Skye) acts for passenger Emma. The banking, healthcare and retail packs stay selectable. `customer.config.json` (start from `customer.config.example.json`) sets `vertical`, the company name and the agent's name; an unknown `vertical` falls back to `airlines` with a warning. A viewer's earlier pick is remembered in the browser (`pflab-vertical`) and wins over the default. The PingFederate protocol, the `banking_transaction` authorization-detail type and the mock user are not part of the story and do not change.
+
 ## Settings file
 
 One file, mode 600: `~/.config/demo-kit/pingfederate-lab/pingfederate.json` (`PFLAB_SETTINGS_FILE` overrides the path). The shared `~/Development/.env` holds no PingFederate keys: its only keys are the PingOne environment id and region, and client secrets do not belong in it. The lab refuses to start if the settings file is a symbolic link or not valid JSON. Secrets are write-only: the page shows `set` or `not set`.

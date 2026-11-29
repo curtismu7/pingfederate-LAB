@@ -24,6 +24,8 @@ describe('hand-off from Customer Agent LAB', () => {
     expect(cardFor({ uc: 'UC-LEARN12' })).toBeNull();
     expect(cardFor({ uc: 'toString' })).toBeNull();
     expect(verticalFor({ vertical: 'constructor' })).toBeNull();
+    expect(verticalFor({ vertical: 'airlines' })).toBe('airlines');
+    expect(SERVER_VERTICALS[0]).toBe('airlines');
   });
 
   it('UC-LEARN13 in retail: banner then strip, header Back, the RAR card and the retail vertical are preselected', async () => {

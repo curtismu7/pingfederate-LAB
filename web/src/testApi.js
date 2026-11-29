@@ -41,8 +41,8 @@ export const BASE_ROUTES = (issuer = 'https://pf.example') => ({
   'GET /api/config': { customer: { name: 'PingFederate LAB', tagline: 'Live', accent: '#b3122d', accentDark: '#ff6b7f', vocabulary: {}, warnings: [] }, issuer },
   'GET /api/cards': { cards: CARDS },
   'GET /api/me': { signedIn: false },
-  'GET /api/stories': { verticals: [{ id: 'banking', label: 'Banking' }, { id: 'retail', label: 'Retail' }], default: 'banking' },
-  'GET /api/stories/banking': { vertical: 'banking', intro: ['Harbor Mutual intro.'], cards: { dcr: 'Ledger registers itself.' } },
+  'GET /api/stories': { verticals: [{ id: 'airlines', label: 'Airlines' }, { id: 'retail', label: 'Retail' }], default: 'airlines' },
+  'GET /api/stories/airlines': { vertical: 'airlines', intro: ['AirGuard Airlines intro.'], cards: { dcr: 'Skye registers itself.' } },
   'GET /api/stories/retail': { vertical: 'retail', intro: ['Copperline intro.'], cards: { dcr: 'Scout registers itself.' } },
 });
 
