@@ -8,7 +8,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const DEFAULT_CONFIG_PATH = path.join(ROOT, 'customer.config.json');
 const MAX_FILE_BYTES = 8 * 1024;
 
-export const VERTICALS = ['banking', 'healthcare', 'retail'];
+export const VERTICALS = ['airlines', 'banking', 'healthcare', 'retail'];
 // The text colours sitting on the accent fill: white in the light theme, near-black in the dark theme.
 const LIGHT_ON_ACCENT = '#ffffff';
 const DARK_ON_ACCENT = '#1a0509';
@@ -21,7 +21,7 @@ export const DEFAULTS = Object.freeze({
   tagline: 'Every PingFederate AI-agent feature, on the built-in mock or your own PingFederate',
   accent: '#d20e0f', // Ping Red, the shared stylesheet's accent: only a different, checked accent is sent to the page
   accentDark: '#ff6b7f',
-  vertical: 'banking',
+  vertical: 'airlines',
   vocabulary: { agent: 'AI agent', user: 'customer', service: 'tool service' },
   cast: {},
 });
