@@ -14,6 +14,7 @@ import { currentWorkspace } from "./api.js";
 import ReturnLink from "./return-link/ReturnLink.jsx";
 import { readReturnContext } from "./return-link/returnTargets.js";
 import { cardFor, verticalFor } from "./handoffMap.js";
+import ModeModal from "./mode-modal/ModeModal.jsx";
 
 // Opened from Customer Agent LAB: on load, with no route in the hash yet, open the mapped card (handoffMap.js). The hash is written
 // back so the router and the address bar agree; the query (and with it the strip) stays.
@@ -32,13 +33,13 @@ export function parseRoute(hash) {
   return { view: 'shelf' };
 }
 
-// Rule 2: says on every view, presenter mode included, whether the lab is on the mock or on a real PingFederate.
-export function bannerText(issuer, mode = 'live') {
-  if (mode === 'mock') return 'Mock: a simulated PingFederate inside this lab. Nothing leaves this machine.';
-  return issuer
-    ? `Live: every call goes to your PingFederate at ${issuer}. Nothing here is simulated.`
-    : 'Not connected: set your PingFederate in Settings.';
-}
+// Rule 2 (amended 2026-11-28): the Real-or-mock modal says whether the lab is on the mock or on a real PingFederate (it replaced the banner).
+// Until /api/config has answered (or when it failed) the modal shows nothing (mode={null}); Live is this lab's word for REAL, and Live with no PingFederate set is "off".
+export const MODE_LINES = {
+  mock: 'A simulated PingFederate inside this lab. Nothing leaves this machine.',
+  live: (issuer) => `Every call goes to your PingFederate at ${issuer} and its answers are real. The diagrams and their Simulate walkthrough are illustrations, and a CIBA approval, if set up, is given on the lab's own card.`,
+  off: 'Not connected: set your PingFederate in Settings.',
+};
 
 export function viewTitle(route, cards, name = 'PingFederate LAB') {
   const lab = name || 'PingFederate LAB';
@@ -184,9 +185,6 @@ export default function App() {
         </TopMenu>
       </header>
       <main id="main" tabIndex={-1}>
-        <div className="banner" data-mode={mode === 'mock' ? 'mock' : (config?.issuer ? 'live' : 'off')} role="status" data-testid="banner">
-          <span className="mode-dot" aria-hidden="true" /><span className="mode-badge">{mode === 'mock' ? 'MOCK' : 'LIVE'}</span>{bannerText(config?.issuer, mode)}
-        </div>
         <ReturnLink app="pingfederate" />
         {loadError && <p className="pt pt-error" role="alert">Could not load the lab: {loadError}</p>}
         {config?.customer?.tagline && <p className="tagline">{config.customer.tagline}</p>}
@@ -203,6 +201,7 @@ export default function App() {
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talkSteps} />
 
       </footer>
+      <ModeModal mode={config ? (mode !== 'mock' ? 'real' : 'mock') : null} lines={{ mock: MODE_LINES.mock, real: config?.issuer ? MODE_LINES.live(config.issuer) : MODE_LINES.off }} storageKey="pfl-mode" />
     </div>
   );
 }
