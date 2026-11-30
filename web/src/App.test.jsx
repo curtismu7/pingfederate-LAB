@@ -155,7 +155,7 @@ describe('shelf', () => {
   it('shows the cards in the owner\'s order, with readiness, stories and link cards', async () => {
     mockServer(BASE_ROUTES());
     render(<App />);
-    await screen.findByText('Ledger registers itself.');
+    await screen.findByText('Skye registers itself.');
     const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(titles).toEqual(['Sign in (pi.flow)', 'Dynamic client registration (RFC 7591/7592)', 'RAR via PAR (banking_transaction)', 'CIBA (start and poll)',
       'DPoP sign-in', 'Token exchange, two hops (RFC 8693)', 'Authentication API: open and read a pi.flow', 'PAR', 'PKCE', 'PingFederate Protocol Playground',

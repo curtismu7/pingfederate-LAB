@@ -34,9 +34,9 @@ test('cards say which settings are missing, in shelf order', async () => {
   } finally { await lab.close(); }
 });
 
-test('stories: three verticals, every pack tells every card, no undefined token', async () => {
+test('stories: four verticals, every pack tells every card, no undefined token', async () => {
   const stories = loadStories();
-  assert.deepEqual(VERTICALS, ['banking', 'healthcare', 'retail']);
+  assert.deepEqual(VERTICALS, ['airlines', 'banking', 'healthcare', 'retail']);
   for (const v of VERTICALS) {
     const s = renderStory(v);
     assert.deepEqual(Object.keys(s.cards).sort(), [...stories.common.cards].sort());
@@ -47,12 +47,13 @@ test('stories: three verticals, every pack tells every card, no undefined token'
   }
   assert.throws(() => fill('Hi {{cast.nobody}}', { user: 'x' }), StoryError);
   assert.throws(() => renderStory('__proto__'), StoryError);
-  assert.equal(verticalList().length, 3);
+  assert.equal(verticalList().length, 4);
   const lab = await startLab();
   try {
-    assert.equal((await lab.call('GET', '/api/stories')).data.default, 'banking');
+    assert.equal((await lab.call('GET', '/api/stories')).data.default, 'airlines');
     assert.match((await lab.call('GET', '/api/stories/retail')).data.cards.dcr, /Copperline/);
     assert.equal((await lab.call('GET', '/api/stories/nope')).status, 404);
+    assert.match((await lab.call('GET', '/api/stories/airlines')).data.cards.dcr, /AirGuard Airlines/);
   } finally { await lab.close(); }
 });
 
@@ -60,7 +61,7 @@ test('customer config: vocabulary flows into the stories; purple and bad values 
   const { config, warnings } = validateConfig({ accent: '#7a3cff', vocabulary: { agent: 'digital teller' }, cast: { agent: 'Aurora', bad: 'x' } });
   assert.equal(config.accent, '#d20e0f');
   assert.ok(warnings.some((w) => w.startsWith('accent')));
-  const story = renderStory('banking', config);
+  const story = renderStory('airlines', config);
   assert.match(story.intro[0], /lets Aurora, its digital teller, act for its customers/);
 });
 
@@ -124,7 +125,7 @@ test('customer text: contrast, markup and control or format characters fall back
 
 test('the intro reads right whatever the agent word is', () => {
   for (const agent of ['AI agent', 'digital assistant', 'helper']) {
-    const s = renderStory('banking', { ...validateConfig({ vocabulary: { agent } }).config });
+    const s = renderStory('airlines', { ...validateConfig({ vocabulary: { agent } }).config });
     assert.doesNotMatch(s.intro[0], /\ban [bcdfghjklmnpqrstvwxyz]/i);
     assert.match(s.intro[0], new RegExp(`its ${agent}`));
   }
