@@ -25,7 +25,8 @@ Mock demo user: alice / correct-horse-battery (mock only). Tests use the same mo
 
 ## Rules that bite
 
-- Story default (owner, 2026-11-28): the default vertical is `airlines` (AirGuard Airlines, `stories/airlines.json`, `DEFAULTS.vertical` in `server/src/customer.js`); banking, healthcare and retail stay as selectable packs. `banking_transaction`, the mock user alice and the mock accounts are PingFederate protocol, not story: do not rename them. A new vertical goes in `VERTICALS` (server) and `web/src/handoffMap.js`; `server/test/airlines.test.js` guards the default and the retired names.
+- Story default (owner, 2026-11-28): the default vertical is `airlines` (PingAir Airlines, `stories/airlines.json`, `DEFAULTS.vertical` in `server/src/customer.js`); banking, healthcare and retail stay as selectable packs. `banking_transaction`, the mock user alice and the mock accounts are PingFederate protocol, not story: do not rename them. A new vertical goes in `VERTICALS` (server) and `web/src/handoffMap.js`; `server/test/airlines.test.js` guards the default and the retired names.
+- `server/src/brand/` is an unchanged copied shared package. The airline story loader supplies `cast.company` from `AIRLINE`; a customer's explicit `cast.company` remains an override.
 - Mock DCR: `dcr.discard` (the Playground's Clear on DCR, `/api/reset`, `npm run reset`) deletes a leftover client from the in-process mock only; on a real PingFederate the lab never deletes on its own.
 - Rule 4: live tokens are shown masked with decoded claims; mock tokens are fake and shown whole, labelled mock (`withTokenMode` in `server/src/trace.js`, set per request from the mode). A test proves a live token never appears whole.
 - The web UI only calls the lab's own `/api` (CSP `default-src 'self'`); never navigate to PingFederate (pi.flow only).

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { renderStory } from '../../server/src/stories.js';
 
 // A stand-in for the lab server in web tests: routes "METHOD /path" to a body (or a function of the request body).
 // It records every call so tests can assert exactly what the page sent.
@@ -42,7 +43,7 @@ export const BASE_ROUTES = (issuer = 'https://pf.example') => ({
   'GET /api/cards': { cards: CARDS },
   'GET /api/me': { signedIn: false },
   'GET /api/stories': { verticals: [{ id: 'airlines', label: 'Airlines' }, { id: 'retail', label: 'Retail' }], default: 'airlines' },
-  'GET /api/stories/airlines': { vertical: 'airlines', intro: ['AirGuard Airlines intro.'], cards: { dcr: 'Skye registers itself.' } },
+  'GET /api/stories/airlines': renderStory('airlines'),
   'GET /api/stories/retail': { vertical: 'retail', intro: ['Copperline intro.'], cards: { dcr: 'Scout registers itself.' } },
 });
 

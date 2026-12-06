@@ -9,11 +9,13 @@ import { createApp } from '../src/app.js';
 import { tempSettingsFile } from './helpers.js';
 import { renderStory, loadStories, tokensIn, verticalList } from '../src/stories.js';
 import { DEFAULTS, VERTICALS, CAST_KEYS, validateConfig, loadCustomerConfig } from '../src/customer.js';
+import { AIRLINE, findRetiredNames } from '../src/brand/airlineBrand.js';
+import { OVERRIDE_BRAND } from './brandFixtures.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-// Brands of the other packs and of the airline names AirGuard Airlines replaced: none may show in the airline run.
+// Brands of the other packs and of the airline names the shared brand replaced: none may show in the airline run.
 const OTHER_BRANDS = ['Fabrikam', 'Northwind', 'Contoso', 'Harbor', 'Vellum', 'Ridgeview', 'Copperline', 'Ledger', 'Ridge Utilities', 'Triage', 'Scout', 'Dana', 'Sam', 'Alex'];
 const RETIRED_AIRLINES = ['Meridian Air', 'Meridian Journeys', 'Skyline Air', 'Northwind Air', 'Contoso Air', 'Tessera Travel'];
 const hits = (text, words) => words.filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(text));
@@ -32,7 +34,7 @@ async function labWith(customer) {
   return { get, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) };
 }
 
-test('the default vertical is airlines and a fresh run with no config tells the AirGuard Airlines story', async () => {
+test(`the default vertical is airlines and a fresh run with no config tells the ${AIRLINE.name} story`, async () => {
   assert.equal(DEFAULTS.vertical, 'airlines');
   assert.equal(validateConfig({}).config.vertical, 'airlines');
   assert.equal(loadCustomerConfig({ file: path.join(os.tmpdir(), 'pflab-no-such-config.json'), env: {} }).config.vertical, 'airlines');
@@ -40,8 +42,8 @@ test('the default vertical is airlines and a fresh run with no config tells the 
   try {
     assert.equal((await lab.get('/api/stories')).data.default, 'airlines');
     const run = await lab.get('/api/stories/airlines');
-    assert.equal(run.data.cast.company, 'AirGuard Airlines');
-    assert.match(run.data.intro[0], /^AirGuard Airlines lets Skye/);
+    assert.equal(run.data.cast.company, AIRLINE.name);
+    assert.match(run.data.intro[0], new RegExp(`^${AIRLINE.name} lets Skye`));
     assert.deepEqual(verticalList().map((v) => v.id), ['airlines', 'banking', 'healthcare', 'retail']);
   } finally { await lab.close(); }
 });
@@ -54,18 +56,22 @@ test('the airline run names no other brand and no retired airline name', async (
     const everything = [run.text, config.text, JSON.stringify(renderStory('airlines')), read('stories/airlines.json'), read('stories/common.json')].join('\n');
     assert.deepEqual(hits(everything, OTHER_BRANDS), []);
     assert.deepEqual(hits(everything, RETIRED_AIRLINES), []);
+    assert.deepEqual(findRetiredNames(everything), []);
   } finally { await lab.close(); }
   // The shipped example config and the docs name the airline default, and never a retired airline name.
   const example = JSON.parse(read('customer.config.example.json'));
   assert.equal(example.vertical, 'airlines');
   assert.deepEqual(validateConfig(example).warnings, []);
-  assert.equal(example.cast.company, 'AirGuard Airlines');
+  assert.equal(example.cast.company, undefined);
+  assert.equal(example.name, `${AIRLINE.name} Agent Lab`);
   for (const file of ['customer.config.example.json', 'README.md', 'CLAUDE.md', 'docs/talk-track.md', 'content-pack.json', 'docs/shelf-entry.json', 'stories/airlines.json']) {
     assert.deepEqual(hits(read(file), RETIRED_AIRLINES), [], file);
   }
   for (const file of ['customer.config.example.json', 'stories/airlines.json']) assert.deepEqual(hits(read(file), OTHER_BRANDS), [], file);
-  assert.match(read('README.md'), /AirGuard Airlines/);
-  assert.match(read('CLAUDE.md'), /AirGuard Airlines/);
+  for (const file of ['customer.config.example.json', 'README.md', 'CLAUDE.md']) {
+    assert.deepEqual(findRetiredNames(read(file)), [], file);
+    assert.ok(read(file).includes(AIRLINE.name), file);
+  }
 });
 
 test('the airlines pack tells every card with only defined tokens, and is not the banking pack under a new label', () => {
@@ -78,6 +84,16 @@ test('the airlines pack tells every card with only defined tokens, and is not th
   assert.notEqual(pack.cast.company, stories.packs.banking.cast.company);
 });
 
+test('a colleague cast.company override still replaces the shared airline brand', async () => {
+  const lab = await labWith({ cast: { company: OVERRIDE_BRAND } });
+  try {
+    const run = await lab.get('/api/stories/airlines');
+    assert.equal(run.data.cast.company, OVERRIDE_BRAND);
+    assert.ok(run.data.intro[0].startsWith(`${OVERRIDE_BRAND} lets Skye`));
+    assert.equal(run.data.cast.agent, 'Skye');
+  } finally { await lab.close(); }
+});
+
 test('the three older packs still work, each in its own brand, when selected by config', async () => {
   const brands = { banking: 'Harbor Mutual', healthcare: 'Ridgeview Clinic', retail: 'Copperline Outfitters' };
   for (const [vertical, brand] of Object.entries(brands)) {
@@ -86,7 +102,7 @@ test('the three older packs still work, each in its own brand, when selected by 
       assert.equal((await lab.get('/api/stories')).data.default, vertical);
       const run = await lab.get(`/api/stories/${vertical}`);
       assert.equal(run.data.cast.company, brand);
-      assert.deepEqual(hits(run.text, ['AirGuard']), [], vertical);
+      assert.deepEqual(findRetiredNames(run.text), [], vertical);
     } finally { await lab.close(); }
   }
 });
@@ -101,7 +117,7 @@ test('an unknown vertical in the config falls back to airlines with a warning, a
   try {
     assert.equal((await lab.get('/api/stories')).data.default, 'airlines');
     assert.equal((await lab.get('/api/stories/finance')).status, 404);
-    assert.equal((await lab.get('/api/stories/airlines')).data.cast.company, 'AirGuard Airlines');
+    assert.equal((await lab.get('/api/stories/airlines')).data.cast.company, AIRLINE.name);
   } finally { await lab.close(); }
   // A config file that cannot be parsed keeps the airline default too.
   const broken = await labWith('{ not json');
