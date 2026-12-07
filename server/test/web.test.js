@@ -8,6 +8,7 @@ import { startLab, tempSettingsFile } from './helpers.js';
 import { createApp } from '../src/app.js';
 import { renderStory, loadStories, fill, tokensIn, StoryError, verticalList } from '../src/stories.js';
 import { validateConfig, VERTICALS, CAST_KEYS } from '../src/customer.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 test('config: branding, vocabulary and the issuer for the mode modal; no secret', async () => {
   const lab = await startLab();
@@ -53,7 +54,7 @@ test('stories: four verticals, every pack tells every card, no undefined token',
     assert.equal((await lab.call('GET', '/api/stories')).data.default, 'airlines');
     assert.match((await lab.call('GET', '/api/stories/retail')).data.cards.dcr, /Copperline/);
     assert.equal((await lab.call('GET', '/api/stories/nope')).status, 404);
-    assert.match((await lab.call('GET', '/api/stories/airlines')).data.cards.dcr, /AirGuard Airlines/);
+    assert.match((await lab.call('GET', '/api/stories/airlines')).data.cards.dcr, new RegExp(AIRLINE.name));
   } finally { await lab.close(); }
 });
 

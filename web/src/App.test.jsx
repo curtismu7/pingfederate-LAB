@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import App, { MODE_LINES, parseRoute } from './App.jsx';
 import { setJsonView } from './components/JsonPane.jsx';
 import { mockServer, BASE_ROUTES, CARDS, hop } from './testApi.js';
+import { AIRLINE, findRetiredNames } from '../../server/src/brand/airlineBrand.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const go = (hash) => { window.location.hash = hash; };
@@ -152,10 +153,19 @@ describe('routes', () => {
 });
 
 describe('shelf', () => {
+  it('renders the shared airline brand and no retired airline in the actual story region', async () => {
+    mockServer(BASE_ROUTES('https://pingfederate.mock.invalid'));
+    render(<App />);
+    const region = await screen.findByRole('region', { name: 'The shelf' });
+    await waitFor(() => expect(region.querySelector('.intro')).toHaveTextContent(AIRLINE.name));
+    expect(findRetiredNames(region.textContent)).toEqual([]);
+    expect(BASE_ROUTES()['GET /api/stories/airlines'].cast.company).toBe(AIRLINE.name);
+  });
+
   it('shows the cards in the owner\'s order, with readiness, stories and link cards', async () => {
     mockServer(BASE_ROUTES());
     render(<App />);
-    await screen.findByText('Skye registers itself.');
+    await screen.findByText(BASE_ROUTES()['GET /api/stories/airlines'].cards.dcr);
     const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(titles).toEqual(['Sign in (pi.flow)', 'Dynamic client registration (RFC 7591/7592)', 'RAR via PAR (banking_transaction)', 'CIBA (start and poll)',
       'DPoP sign-in', 'Token exchange, two hops (RFC 8693)', 'Authentication API: open and read a pi.flow', 'PAR', 'PKCE', 'PingFederate Protocol Playground',
